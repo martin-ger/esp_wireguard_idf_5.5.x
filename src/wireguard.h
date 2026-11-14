@@ -245,11 +245,19 @@ struct wireguard_device {
  	uint8_t label_cookie_key[WIREGUARD_SESSION_KEY_LEN];
 	uint8_t label_mac1_key[WIREGUARD_SESSION_KEY_LEN];
 
-	// List of peers associated with this device
- 	struct wireguard_peer peers[WIREGUARD_MAX_PEERS];
-
 	bool valid;
+
+	// Number of entries in peers[], fixed when the device is created
+	// (1 to WIREGUARD_MAX_PEERS)
+	uint8_t max_peers;
+
+	// List of peers associated with this device; allocated together with the
+	// device, see WIREGUARD_DEVICE_SIZE(). Must stay the last member.
+	struct wireguard_peer peers[];
 };
+
+#define WIREGUARD_DEVICE_SIZE(max_peers) \
+	(sizeof(struct wireguard_device) + (size_t)(max_peers) * sizeof(struct wireguard_peer))
 
 #define MESSAGE_INVALID					0
 #define MESSAGE_HANDSHAKE_INITIATION	1

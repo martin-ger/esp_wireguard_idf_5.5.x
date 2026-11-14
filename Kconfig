@@ -18,8 +18,12 @@ config WIREGUARD_SERVER
 
 config WIREGUARD_MAX_PEERS
     int "Max number of peers"
+    range 1 254
     default 8 if WIREGUARD_SERVER
     default 1
+    help
+        Peer slots of a server interface. The client interface always has
+        one slot, whatever this is set to.
 
 config WIREGUARD_MAX_SRC_IPS
 	int "Max number of SRC IP addresses"

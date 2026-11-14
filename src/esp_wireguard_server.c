@@ -56,6 +56,7 @@ static esp_err_t server_start_cb(void *ctx)
     init.bind_netif = NULL;
     init.netif_key = config->netif_key;
     init.link_always_up = true;
+    init.max_peers = WIREGUARD_MAX_PEERS;
 
     /* Add with no address, as the client does: with netif->state pointing at
      * our device, ESP-IDF's address-change callback would misread it as an
@@ -102,10 +103,9 @@ static esp_err_t server_stop_cb(void *ctx)
     n->state = device;
 
     /* Stops the timer and the UDP pcb; the peers and their keys go with the
-     * device, which wireguardif_fini() releases. */
+     * device, which wireguardif_fini() wipes and releases. */
     wireguardif_shutdown(n);
     netif_remove(n);
-    crypto_zero(n->state, sizeof(struct wireguard_device));
     wireguardif_fini(n);
     return ESP_OK;
 }

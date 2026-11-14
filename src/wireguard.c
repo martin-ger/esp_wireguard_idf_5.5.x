@@ -76,7 +76,7 @@ struct wireguard_peer *peer_alloc(struct wireguard_device *device) {
 	struct wireguard_peer *result = NULL;
 	struct wireguard_peer *tmp;
 	int x;
-	for (x=0; x < WIREGUARD_MAX_PEERS; x++) {
+	for (x=0; x < device->max_peers; x++) {
 		tmp = &device->peers[x];
 		if (!tmp->valid) {
 			result = tmp;
@@ -90,7 +90,7 @@ struct wireguard_peer *peer_lookup_by_pubkey(struct wireguard_device *device, ui
 	struct wireguard_peer *result = NULL;
 	struct wireguard_peer *tmp;
 	int x;
-	for (x=0; x < WIREGUARD_MAX_PEERS; x++) {
+	for (x=0; x < device->max_peers; x++) {
 		tmp = &device->peers[x];
 		if (tmp->valid) {
 			if (memcmp(tmp->public_key, public_key, WIREGUARD_PUBLIC_KEY_LEN) == 0) {
@@ -105,7 +105,7 @@ struct wireguard_peer *peer_lookup_by_pubkey(struct wireguard_device *device, ui
 uint8_t wireguard_peer_index(struct wireguard_device *device, struct wireguard_peer *peer) {
 	uint8_t result = 0xFF;
 	uint8_t x;
-	for (x=0; x < WIREGUARD_MAX_PEERS; x++) {
+	for (x=0; x < device->max_peers; x++) {
 		if (peer == &device->peers[x]) {
 			result = x;
 			break;
@@ -116,7 +116,7 @@ uint8_t wireguard_peer_index(struct wireguard_device *device, struct wireguard_p
 
 struct wireguard_peer *peer_lookup_by_peer_index(struct wireguard_device *device, uint8_t peer_index) {
 	struct wireguard_peer *result = NULL;
-	if (peer_index < WIREGUARD_MAX_PEERS) {
+	if (peer_index < device->max_peers) {
 		if (device->peers[peer_index].valid) {
 			result = &device->peers[peer_index];
 		}
@@ -128,7 +128,7 @@ struct wireguard_peer *peer_lookup_by_receiver(struct wireguard_device *device, 
 	struct wireguard_peer *result = NULL;
 	struct wireguard_peer *tmp;
 	int x;
-	for (x=0; x < WIREGUARD_MAX_PEERS; x++) {
+	for (x=0; x < device->max_peers; x++) {
 		tmp = &device->peers[x];
 		if (tmp->valid) {
 			if ((tmp->curr_keypair.valid && (tmp->curr_keypair.local_index == receiver)) ||
@@ -147,7 +147,7 @@ struct wireguard_peer *peer_lookup_by_handshake(struct wireguard_device *device,
 	struct wireguard_peer *result = NULL;
 	struct wireguard_peer *tmp;
 	int x;
-	for (x=0; x < WIREGUARD_MAX_PEERS; x++) {
+	for (x=0; x < device->max_peers; x++) {
 		tmp = &device->peers[x];
 		if (tmp->valid) {
 			if (tmp->handshake.valid && tmp->handshake.initiator && (tmp->handshake.local_index == receiver)) {
@@ -399,7 +399,7 @@ static uint32_t wireguard_generate_unique_index(struct wireguard_device *device)
 		} while ((result == 0) || (result == 0xFFFFFFFF)); // Don't allow 0 or 0xFFFFFFFF as valid values
 
 		existing = false;
-		for (x=0; x < WIREGUARD_MAX_PEERS; x++) {
+		for (x=0; x < device->max_peers; x++) {
 			peer = &device->peers[x];
 			existing = (result == peer->curr_keypair.local_index) ||
 					(result == peer->prev_keypair.local_index) ||

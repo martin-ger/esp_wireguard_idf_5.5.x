@@ -69,7 +69,7 @@ static struct wireguard_peer *peer_lookup_by_allowed_ip(struct wireguard_device 
 	struct wireguard_peer *tmp;
 	int x;
 	int y;
-	for (x=0; (!result) && (x < WIREGUARD_MAX_PEERS); x++) {
+	for (x=0; (!result) && (x < device->max_peers); x++) {
 		tmp = &device->peers[x];
 		if (tmp->valid) {
 			for (y=0; y < WIREGUARD_MAX_SRC_IPS; y++) {
@@ -946,7 +946,7 @@ static void wireguardif_tmr(void *arg) {
 
 	// Check periodic things
 	bool link_up = false;
-	for (x=0; x < WIREGUARD_MAX_PEERS; x++) {
+	for (x=0; x < device->max_peers; x++) {
 		peer = &device->peers[x];
 		if (peer->valid) {
 			// Do we need to rekey / send a handshake?
@@ -1055,8 +1055,13 @@ err_t wireguardif_init(struct netif *netif) {
 			if (udp) {
 				result = udp_bind(udp, IP_ADDR_ANY, init_data->listen_port); // Note this listens on all interfaces! Really just want the passed netif
 				if (result == ERR_OK) {
-					device = (struct wireguard_device *)mem_calloc(1, sizeof(struct wireguard_device));
+					uint8_t max_peers = init_data->max_peers;
+					if (max_peers == 0 || max_peers > WIREGUARD_MAX_PEERS) {
+						max_peers = WIREGUARD_MAX_PEERS;
+					}
+					device = (struct wireguard_device *)mem_calloc(1, WIREGUARD_DEVICE_SIZE(max_peers));
 					if (device) {
+						device->max_peers = max_peers;
 						device->netif = netif;
 						device->underlying_netif = underlying_netif;
 						device->link_always_up = init_data->link_always_up;
@@ -1150,7 +1155,9 @@ void wireguardif_fini(struct netif *netif) {
 
 	struct wireguard_device *device = (struct wireguard_device *)netif->state;
 
-	// remove device context.
+	// remove device context; wipe it first, it holds the private key and the
+	// session keys of all peers
+	crypto_zero(device, WIREGUARD_DEVICE_SIZE(device->max_peers));
 	free(device);
 	netif->state = NULL;
 }

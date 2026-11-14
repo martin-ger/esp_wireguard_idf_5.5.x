@@ -47,7 +47,7 @@ Add the component to your project's `main/idf_component.yml`:
 dependencies:
   esp_wireguard:
     git: https://github.com/martin-ger/esp_wireguard_idf_5.5.x.git
-    version: v0.10.1
+    version: v0.10.2
 ```
 
 ## Usage
@@ -115,7 +115,9 @@ With `CONFIG_WIREGUARD_SERVER` (`[Component config]` -> `[WireGuard]` ->
 `Server API`), `esp_wireguard_server.h` provides a WireGuard server: one
 interface that listens on a UDP port and accepts several peers without a
 configured endpoint. Peers connect in; the server never dials out. The option
-also raises the default of `CONFIG_WIREGUARD_MAX_PEERS` to 8.
+also raises the default of `CONFIG_WIREGUARD_MAX_PEERS` to 8. Only the server
+interface gets that many peer slots; a client interface has one, so enabling
+the server does not make the client use more RAM.
 
 ```c
 #include <esp_wireguard_server.h>
@@ -191,7 +193,7 @@ The driver configuration is under `[Component config]` -> `[WireGuard]`.
 |--------|---------|---------|
 | `WIREGUARD_ESP_ADAPTER_SELECTION` | `ESP-NETIF` | `TCP/IP Adapter` only for SDKs older than ESP-IDF v4.1 and the ESP8266 RTOS SDK |
 | `WIREGUARD_SERVER` | off | Build the server API |
-| `WIREGUARD_MAX_PEERS` | 1 (8 with the server) | Peers per interface |
+| `WIREGUARD_MAX_PEERS` | 1 (8 with the server) | Peer slots of the server interface (about 1 KB each while it runs); the client interface always has one |
 | `WIREGUARD_MAX_SRC_IPS` | 2 | Allowed IP ranges per peer |
 | `MAX_INITIATIONS_PER_SECOND` | 2 | Accepted handshake initiations per peer and second |
 | `WIREGUARD_x25519_IMPLEMENTATION` | Default | Scalar multiplication implementation, see below |

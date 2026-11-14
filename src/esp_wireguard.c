@@ -175,6 +175,8 @@ static esp_err_t esp_wireguard_netif_create(const wireguard_config_t *config)
     wg.listen_port = config->listen_port;
     wg.bind_netif = NULL;
     wg.netif_key = config->netif_key;
+    /* The client has exactly one peer; don't pay for the server's slots */
+    wg.max_peers = 1;
 
     ESP_LOGI(TAG, "allowed_ip: %s", config->allowed_ip);
 

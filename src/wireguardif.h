@@ -66,6 +66,9 @@ struct wireguardif_init_data {
 	// Optional: keep the netif link up while no peer has a session (server mode). Without it packets for
 	// the tunnel subnet follow the default route whenever no client is connected.
 	bool link_always_up;
+	// Optional: number of peer slots of this interface, 1 to WIREGUARD_MAX_PEERS
+	// (0 = WIREGUARD_MAX_PEERS). Each slot takes about 1 KB while the interface exists.
+	uint8_t max_peers;
 };
 
 struct wireguardif_peer {
