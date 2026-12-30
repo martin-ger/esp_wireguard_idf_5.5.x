@@ -117,6 +117,24 @@ esp_err_t esp_wireguard_init(wireguard_config_t *config, wireguard_ctx_t *ctx);
 esp_err_t esp_wireguard_connect(wireguard_ctx_t *ctx);
 
 /**
+ * @brief Point the peer to a new endpoint address, e.g. after a DynDNS change.
+ *
+ * Keeps the interface, its routes and any valid session. If no session is
+ * valid, the next handshake goes to the new address.
+ *
+ * Must be called on the tcpip thread. Does no name resolution.
+ *
+ * @param ctx  Context of WireGuard, connected with `esp_wireguard_connect()`.
+ * @param ip   New endpoint address.
+ * @param port New endpoint UDP port.
+ * @return
+ *      - ESP_OK on success.
+ *      - ESP_ERR_INVALID_ARG: not connected, or invalid address or port.
+ *      - ESP_FAIL: Other error.
+ */
+esp_err_t esp_wireguard_update_endpoint(wireguard_ctx_t *ctx, const ip_addr_t *ip, uint16_t port);
+
+/**
  * @brief Set the default gateway to the peer.
  * @param ctx Context of WireGuard
  * @return

@@ -267,6 +267,10 @@ esp_err_t esp_wireguard_connect(wireguard_ctx_t *ctx)
             ESP_LOGE(TAG, "esp_wireguard_netif_create: %s", esp_err_to_name(err));
             goto fail;
         }
+        /* Publish the netif before anything below can fail, so that the caller
+           can clean up with esp_wireguard_disconnect() */
+        ctx->netif = wg_netif;
+        ctx->netif_default = netif_default;
 
         /* Initialize the first WireGuard peer structure */
         err = esp_wireguard_peer_init(ctx->config, &peer);
@@ -279,14 +283,13 @@ esp_err_t esp_wireguard_connect(wireguard_ctx_t *ctx)
         lwip_err = wireguardif_add_peer(wg_netif, &peer, &wireguard_peer_index);
         if (lwip_err != ERR_OK || wireguard_peer_index == WIREGUARDIF_INVALID_INDEX) {
             ESP_LOGE(TAG, "wireguardif_add_peer: %i", lwip_err);
+            err = ESP_FAIL;
             goto fail;
         }
         if (ip_addr_isany(&peer.endpoint_ip)) {
             err = ESP_FAIL;
             goto fail;
         }
-        ctx->netif = wg_netif;
-        ctx->netif_default = netif_default;
     }
 
     ESP_LOGI(TAG, "Connecting to %s:%i", ctx->config->endpoint, ctx->config->port);
@@ -299,6 +302,21 @@ esp_err_t esp_wireguard_connect(wireguard_ctx_t *ctx)
     err = ESP_OK;
 fail:
     return err;
+}
+
+esp_err_t esp_wireguard_update_endpoint(wireguard_ctx_t *ctx, const ip_addr_t *ip, uint16_t port)
+{
+    if (!ctx || !ctx->netif || !ip || ip_addr_isany(ip) || port == 0) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    /* update_endpoint only stores the configured address, connect makes it the
+       active one. The timer then sends the next handshake there. */
+    if (wireguardif_update_endpoint(ctx->netif, wireguard_peer_index, ip, port) != ERR_OK ||
+        wireguardif_connect(ctx->netif, wireguard_peer_index) != ERR_OK) {
+        return ESP_FAIL;
+    }
+    return ESP_OK;
 }
 
 esp_err_t esp_wireguard_set_default(wireguard_ctx_t *ctx)
